@@ -1117,3 +1117,88 @@ button {
 .sekmeler button {
   max-width: 120px;
 }
+
+/* ---------- desteler ---------- */
+
+.deste-sec {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.deste-hap {
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1.5px solid var(--cizgi);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--soluk);
+}
+.deste-hap.secili {
+  background: var(--murekkep);
+  border-color: var(--murekkep);
+  color: var(--zemin);
+}
+.deste-hap.yeni {
+  border-style: dashed;
+}
+.deste-yeni {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+.deste-yeni input {
+  flex: 1;
+  min-width: 0;
+  border: 1.5px solid var(--murekkep);
+  background: var(--kagit);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.92rem;
+  color: inherit;
+}
+.dil-blok {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dil-desteler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-left: 14px;
+}
+.deste-cip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kagit) 55%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--dil) 45%, transparent);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.deste-cip span {
+  font-family: var(--serif);
+  font-weight: 400;
+  color: var(--dil);
+}
+.deste-cip:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+.liste-deste {
+  color: var(--soluk);
+  font-style: italic;
+}
+.deste-liste .deste-satir {
+  align-items: center;
+  gap: 10px;
+}
+.deste-bilgi {
+  flex: 1;
+  min-width: 0;
+}

@@ -8,7 +8,7 @@ import { cumleBul } from './cumle'
 import Form, { type FormAlani } from './Form'
 import { Kelime } from './KartYuz'
 import { kaliciIste, kaydet, yukle, type Veri } from './depo'
-import { DILLER, DIL_SIRASI, TUR_BOYU, asama, bilemedim, bildim, gunAnahtari, gunEkle, kelimeAnahtari, seri, tekrarSirasi, yeniKart, type Dil, type Kart } from './kart'
+import { DILLER, DIL_SIRASI, GENEL_DESTE, TUR_BOYU, asama, bilemedim, bildim, desteAdlari, gunAnahtari, gunEkle, kelimeAnahtari, seri, tekrarSirasi, yeniKart, type Dil, type Kart } from './kart'
 
 export const KULLANICI = 'Elif'
 
@@ -22,7 +22,7 @@ const iosTarayicida = () =>
 export default function App() {
   const [veri, setVeri] = useState<Veri>(yukle)
   const [sekme, setSekme] = useState<Sekme>('calis')
-  const [tur, setTur] = useState<{ sira: string[]; dil?: Dil } | null>(null)
+  const [tur, setTur] = useState<{ sira: string[]; dil?: Dil; deste?: string } | null>(null)
   const [duzenle, setDuzenle] = useState<Kart | null>(null)
   const [bildirim, setBildirim] = useState<string | null>(null)
   const bildirimZaman = useRef<number>(0)
@@ -42,9 +42,37 @@ export default function App() {
     bildirimZaman.current = window.setTimeout(() => setBildirim(null), 2400)
   }
 
-  const turBaslat = (dil?: Dil) => {
-    const sira = tekrarSirasi(veri.kartlar, Date.now(), dil).slice(0, TUR_BOYU).map(k => k.id)
-    if (sira.length) setTur({ sira, dil })
+  const turBaslat = (dil?: Dil, deste?: string) => {
+    const sira = tekrarSirasi(veri.kartlar, Date.now(), dil, deste).slice(0, TUR_BOYU).map(k => k.id)
+    if (sira.length) setTur({ sira, dil, deste })
+  }
+
+  /* ---------- desteler ---------- */
+  const desteler = (dil: Dil) => desteAdlari(veri.kartlar, veri.desteler, dil)
+  const sonDeste = (dil: Dil) => {
+    const d = veri.sonDeste?.[dil] ?? ''
+    return d && desteler(dil).includes(d) ? d : ''
+  }
+  const desteAc = (dil: Dil, ad: string) =>
+    setVeri(v => (v.desteler?.some(d => d.dil === dil && d.ad === ad) ? v : { ...v, desteler: [...(v.desteler ?? []), { dil, ad }] }))
+  const desteAdDegistir = (dil: Dil, eski: string, yeni: string) => {
+    setVeri(v => ({
+      ...v,
+      kartlar: v.kartlar.map(k => (k.dil === dil && k.deste === eski ? { ...k, deste: yeni, guncelleme: Date.now() } : k)),
+      desteler: [...(v.desteler ?? []).filter(d => !(d.dil === dil && (d.ad === eski || d.ad === yeni))), { dil, ad: yeni }],
+      sonDeste: v.sonDeste?.[dil] === eski ? { ...v.sonDeste, [dil]: yeni } : v.sonDeste,
+    }))
+    bildir(`Deste adı: ${yeni}`)
+  }
+  // Deste silinince kartlar silinmez, Genel'e geçer
+  const desteSil = (dil: Dil, ad: string) => {
+    setVeri(v => ({
+      ...v,
+      kartlar: v.kartlar.map(k => (k.dil === dil && k.deste === ad ? { ...k, deste: undefined, guncelleme: Date.now() } : k)),
+      desteler: (v.desteler ?? []).filter(d => !(d.dil === dil && d.ad === ad)),
+      sonDeste: v.sonDeste?.[dil] === ad ? { ...v.sonDeste, [dil]: '' } : v.sonDeste,
+    }))
+    bildir(`"${ad}" destesi kaldırıldı, kartları Genel'de`)
   }
 
   const isle = (id: string, bildi: boolean) => {
@@ -62,19 +90,19 @@ export default function App() {
   const ekle = (a: FormAlani) => {
     setVeri(v => {
       const no = v.kartlar.reduce((m, k) => Math.max(m, k.no), 0) + 1
-      return { ...v, sonDil: a.dil, kartlar: [...v.kartlar, yeniKart(a, no, Date.now())] }
+      return { ...v, sonDil: a.dil, sonDeste: { ...v.sonDeste, [a.dil]: a.deste ?? '' }, kartlar: [...v.kartlar, yeniKart(a, no, Date.now())] }
     })
     bildir(`Kaydedildi: ${a.kelime}`)
   }
 
   // İçe aktarılan kartlar günde `gunluk` tanesi açılacak şekilde sıraya konur. Anlamı İngilizce görünenler
   // işaretlenir; eksik tamamlama onları Türkçeye çevirir.
-  const topluEkle = (satirlar: AktarilacakSatir[], dil: Dil, gunluk: number, turkceyeCevir: boolean) => {
+  const topluEkle = (satirlar: AktarilacakSatir[], dil: Dil, gunluk: number, turkceyeCevir: boolean, deste: string) => {
     const simdi = Date.now()
     setVeri(v => {
       let no = v.kartlar.reduce((m, k) => Math.max(m, k.no), 0)
       const yeni = satirlar.map((r, i) => ({
-        ...yeniKart({ dil, kelime: r.kelime, anlam: r.anlam, cumle: r.cumle }, ++no, simdi + i),
+        ...yeniKart({ dil, kelime: r.kelime, anlam: r.anlam, cumle: r.cumle, deste: deste || undefined }, ++no, simdi + i),
         sonraki: i < gunluk ? simdi : gunEkle(simdi, Math.floor(i / gunluk)),
         ...(turkceyeCevir && ingilizceGibi(r.anlam) ? { ceviriBekliyor: true } : {}),
       }))
@@ -183,8 +211,8 @@ export default function App() {
         sil={kolaySil}
         geriAl={silmeyiGeriAl}
         kapat={() => setTur(null)}
-        devamVar={tekrarSirasi(veri.kartlar, Date.now(), tur.dil).length > 0}
-        devam={() => turBaslat(tur.dil)}
+        devamVar={tekrarSirasi(veri.kartlar, Date.now(), tur.dil, tur.deste).length > 0}
+        devam={() => turBaslat(tur.dil, tur.deste)}
       />
     )
   }
@@ -192,16 +220,16 @@ export default function App() {
   return (
     <div className="kabuk">
       <main className="icerik">
-        {sekme === 'calis' && <Ana veri={veri} basla={turBaslat} ekle={() => setSekme('ekle')} />}
+        {sekme === 'calis' && <Ana veri={veri} basla={turBaslat} ekle={() => setSekme('ekle')} desteler={desteler} />}
         {sekme === 'ekle' && (
           <>
             <header className="baslik">
               <h1>Yeni kelime</h1>
             </header>
-            <Form kartlar={veri.kartlar} ilkDil={veri.sonDil} kaydet={ekle} />
+            <Form kartlar={veri.kartlar} ilkDil={veri.sonDil} kaydet={ekle} desteler={desteler} sonDeste={sonDeste} desteAc={desteAc} />
           </>
         )}
-        {sekme === 'liste' && <Liste veri={veri} sec={setDuzenle} />}
+        {sekme === 'liste' && <Liste veri={veri} sec={setDuzenle} desteler={desteler} />}
         {sekme === 'ayarlar' && (
           <Ayarlar
             veri={veri}
@@ -210,6 +238,9 @@ export default function App() {
             aktarAc={() => setAktarAcik(true)}
             cumleIsi={cumleIsi}
             eksikleriTamamla={eksikleriTamamla}
+            desteler={desteler}
+            desteAdDegistir={desteAdDegistir}
+            desteSil={desteSil}
           />
         )}
       </main>
@@ -239,6 +270,9 @@ export default function App() {
             <Form
               kartlar={veri.kartlar}
               ilkDil={duzenle.dil}
+              desteler={desteler}
+              sonDeste={sonDeste}
+              desteAc={desteAc}
               kart={duzenle}
               kaydet={a => guncelle(duzenle.id, a)}
               sil={() => sil(duzenle.id)}
@@ -251,7 +285,7 @@ export default function App() {
       {aktarAcik && (
         <div className="sayfa-arka" onClick={() => setAktarAcik(false)}>
           <div className="sayfa" role="dialog" aria-label="Duocards'tan aktar" onClick={e => e.stopPropagation()}>
-            <AktarSayfa kartlar={veri.kartlar} silinenler={veri.silinenler ?? []} aktar={topluEkle} kapat={() => setAktarAcik(false)} />
+            <AktarSayfa kartlar={veri.kartlar} desteler={desteler} desteAc={desteAc} silinenler={veri.silinenler ?? []} aktar={topluEkle} kapat={() => setAktarAcik(false)} />
           </div>
         </div>
       )}
@@ -301,7 +335,17 @@ function SekmeIkon({ s }: { s: Sekme }) {
 
 /* ---------- ana ekran ---------- */
 
-function Ana({ veri, basla, ekle }: { veri: Veri; basla: (dil?: Dil) => void; ekle: () => void }) {
+function Ana({
+  veri,
+  basla,
+  ekle,
+  desteler,
+}: {
+  veri: Veri
+  basla: (dil?: Dil, deste?: string) => void
+  ekle: () => void
+  desteler: (dil: Dil) => string[]
+}) {
   const simdi = Date.now()
   const bekleyen = tekrarSirasi(veri.kartlar, simdi)
   const gunSeri = seri(veri.gunler, simdi)
@@ -360,8 +404,10 @@ function Ana({ veri, basla, ekle }: { veri: Veri; basla: (dil?: Dil) => void; ek
               const vakti = bekleyen.filter(k => k.dil === d).length
               const oturdu = hepsi.filter(k => asama(k) === 'oturdu').length
               const ogreniyor = hepsi.filter(k => asama(k) === 'ogreniyor').length
+              const dilDesteleri = desteler(d)
               return (
-                <button key={d} className={`dil-satir dil-${d}`} disabled={!vakti} onClick={() => basla(d)}>
+                <div key={d} className="dil-blok">
+                <button className={`dil-satir dil-${d}`} disabled={!vakti} onClick={() => basla(d)}>
                   <span className="dil-bayrak" aria-hidden="true">
                     {DILLER[d].bayrak}
                   </span>
@@ -379,6 +425,21 @@ function Ana({ veri, basla, ekle }: { veri: Veri; basla: (dil?: Dil) => void; ek
                   </span>
                   <span className="dil-vakti">{vakti > 0 ? vakti : hepsi.length ? '✓' : ''}</span>
                 </button>
+                {dilDesteleri.length > 0 && (
+                  <div className={`dil-desteler dil-${d}`}>
+                    {['', ...dilDesteleri].map(ds => {
+                      const sayi = bekleyen.filter(k => k.dil === d && (k.deste ?? '') === ds).length
+                      const toplam = hepsi.filter(k => (k.deste ?? '') === ds).length
+                      if (!ds && !toplam) return null
+                      return (
+                        <button key={ds || '_genel'} className="deste-cip" disabled={!sayi} onClick={() => basla(d, ds)}>
+                          {ds || GENEL_DESTE} <span>{sayi > 0 ? sayi : '✓'}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+                </div>
               )
             })}
           </section>
@@ -399,17 +460,24 @@ const ASAMA_AD = { yeni: 'Yeni', ogreniyor: 'Öğreniyor', oturdu: 'Oturdu' }
 // Binlerce kelimede telefon yavaşlamasın diye liste parça parça gösterilir
 const LISTE_PARCA = 100
 
-function Liste({ veri, sec }: { veri: Veri; sec: (k: Kart) => void }) {
+function Liste({ veri, sec, desteler }: { veri: Veri; sec: (k: Kart) => void; desteler: (dil: Dil) => string[] }) {
   const [ara, setAra] = useState('')
   const [dil, setDil] = useState<Dil | 'hepsi'>('hepsi')
+  const [deste, setDeste] = useState<string | null>(null) // null = bütün desteler
   const [gosterilen, setGosterilen] = useState(LISTE_PARCA)
 
   const liste = useMemo(() => {
     const q = ara.trim().toLocaleLowerCase('tr')
     return veri.kartlar
-      .filter(k => (dil === 'hepsi' || k.dil === dil) && (!q || (k.kelime + ' ' + k.anlam).toLocaleLowerCase('tr').includes(q)))
+      .filter(
+        k =>
+          (dil === 'hepsi' || k.dil === dil) &&
+          (deste === null || dil === 'hepsi' || (k.deste ?? '') === deste) &&
+          (!q || (k.kelime + ' ' + k.anlam).toLocaleLowerCase('tr').includes(q)),
+      )
       .sort((a, b) => b.no - a.no)
-  }, [veri.kartlar, ara, dil])
+  }, [veri.kartlar, ara, dil, deste])
+  const dilDesteleri = dil === 'hepsi' ? [] : desteler(dil)
 
   return (
     <>
@@ -435,6 +503,7 @@ function Liste({ veri, sec }: { veri: Veri; sec: (k: Kart) => void }) {
             className={dil === d ? 'secili' : ''}
             onClick={() => {
               setDil(d)
+              setDeste(null)
               setGosterilen(LISTE_PARCA)
             }}
           >
@@ -442,6 +511,22 @@ function Liste({ veri, sec }: { veri: Veri; sec: (k: Kart) => void }) {
           </button>
         ))}
       </div>
+      {dilDesteleri.length > 0 && (
+        <div className="filtre deste-filtre">
+          {([null, '', ...dilDesteleri] as (string | null)[]).map(ds => (
+            <button
+              key={ds ?? '_hepsi'}
+              className={deste === ds ? 'secili' : ''}
+              onClick={() => {
+                setDeste(ds)
+                setGosterilen(LISTE_PARCA)
+              }}
+            >
+              {ds === null ? 'Bütün desteler' : ds || GENEL_DESTE}
+            </button>
+          ))}
+        </div>
+      )}
 
       {liste.length === 0 ? (
         <p className="liste-bos">{veri.kartlar.length ? 'Aramaya uyan kelime yok.' : 'Eklediğin kelimeler burada listelenir.'}</p>
@@ -455,7 +540,10 @@ function Liste({ veri, sec }: { veri: Veri; sec: (k: Kart) => void }) {
                   <span className="liste-no">{k.no}</span>
                   <span className="liste-metin">
                     <Kelime kelime={k.kelime} dil={k.dil} />
-                    <span className="liste-anlam">{k.anlam}</span>
+                    <span className="liste-anlam">
+                      {k.anlam}
+                      {k.deste && <span className="liste-deste"> · {k.deste}</span>}
+                    </span>
                   </span>
                   <span className={'asama asama-' + a}>{ASAMA_AD[a]}</span>
                 </button>

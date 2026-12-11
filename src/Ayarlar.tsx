@@ -1,6 +1,7 @@
 // Ayarlar sekmesi: başka uygulamadan aktarma, eksikleri tamamlama, yedek ve uygulama sürümü.
 import { useRef, useState } from 'react'
 import { birlestir, yedekVer, type Veri } from './depo'
+import { DILLER, DIL_SIRASI, type Dil } from './kart'
 import { SURUM, sonSurumuAl, surumYazisi } from './surum'
 
 export default function Ayarlar({
@@ -10,7 +11,13 @@ export default function Ayarlar({
   aktarAc,
   cumleIsi,
   eksikleriTamamla,
+  desteler,
+  desteAdDegistir,
+  desteSil,
 }: {
+  desteler: (dil: Dil) => string[]
+  desteAdDegistir: (dil: Dil, eski: string, yeni: string) => void
+  desteSil: (dil: Dil, ad: string) => void
   veri: Veri
   setVeri: (f: (v: Veri) => Veri) => void
   bildir: (m: string) => void
@@ -21,6 +28,8 @@ export default function Ayarlar({
   const cumlesiz = veri.kartlar.filter(k => !k.cumle).length
   const ingilizce = veri.kartlar.filter(k => k.ceviriBekliyor).length
   const [guncelleniyor, setGuncelleniyor] = useState(false)
+  const [duzenlenen, setDuzenlenen] = useState<{ dil: Dil; ad: string; yeni: string; sil?: boolean } | null>(null)
+  const tumDesteler = DIL_SIRASI.flatMap(d => desteler(d).map(ad => ({ dil: d, ad })))
   const dosyaEl = useRef<HTMLInputElement>(null)
 
   const yedekYukle = async (f: File) => {
@@ -57,6 +66,77 @@ export default function Ayarlar({
             {guncelleniyor ? 'Son sürüm alınıyor…' : 'Son sürümü al'}
           </button>
         </div>
+      </section>
+
+      <section className="yedek">
+        <h2>Desteler</h2>
+        <p>
+          Her dilde kelimeleri ayrı destelere ayırabilirsin (ör. "YDS kelimelerim"). Yeni desteyi kelime eklerken
+          "+ Yeni deste" ile açarsın; ana ekranda her deste ayrı çalışılır.
+        </p>
+        {tumDesteler.length === 0 ? (
+          <p>Henüz deste yok; bütün kelimeler Genel'de.</p>
+        ) : (
+          <ul className="liste deste-liste">
+            {tumDesteler.map(({ dil, ad }) => {
+              const sayi = veri.kartlar.filter(k => k.dil === dil && k.deste === ad).length
+              const bu = duzenlenen && duzenlenen.dil === dil && duzenlenen.ad === ad ? duzenlenen : null
+              return (
+                <li key={dil + ad} className="liste-satir deste-satir">
+                  <span aria-hidden="true">{DILLER[dil].bayrak}</span>
+                  {bu && !bu.sil ? (
+                    <span className="deste-yeni">
+                      <input
+                        autoFocus
+                        value={bu.yeni}
+                        onChange={e => setDuzenlenen({ ...bu, yeni: e.target.value })}
+                        enterKeyHint="done"
+                      />
+                      <button
+                        className="deste-hap secili"
+                        onClick={() => {
+                          const yeni = bu.yeni.trim().slice(0, 40)
+                          if (yeni && yeni !== ad && !desteler(dil).includes(yeni)) desteAdDegistir(dil, ad, yeni)
+                          setDuzenlenen(null)
+                        }}
+                      >
+                        Kaydet
+                      </button>
+                    </span>
+                  ) : bu?.sil ? (
+                    <span className="deste-bilgi">
+                      "{ad}" kaldırılsın mı? Kartları Genel'e geçer.{' '}
+                      <button
+                        className="metin-dugme tehlike"
+                        onClick={() => {
+                          desteSil(dil, ad)
+                          setDuzenlenen(null)
+                        }}
+                      >
+                        Evet
+                      </button>{' '}
+                      <button className="metin-dugme" onClick={() => setDuzenlenen(null)}>
+                        Hayır
+                      </button>
+                    </span>
+                  ) : (
+                    <>
+                      <span className="deste-bilgi">
+                        <strong>{ad}</strong> <span className="liste-anlam">{sayi} kelime</span>
+                      </span>
+                      <button className="metin-dugme" onClick={() => setDuzenlenen({ dil, ad, yeni: ad })}>
+                        Adı
+                      </button>
+                      <button className="metin-dugme tehlike" onClick={() => setDuzenlenen({ dil, ad, yeni: ad, sil: true })}>
+                        Kaldır
+                      </button>
+                    </>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </section>
 
       <section className="yedek">

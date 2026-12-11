@@ -19,6 +19,7 @@ export interface Kart {
   sonraki: number // bu andan itibaren tekrar zamanı gelmiş sayılır
   dogru: number
   yanlis: number
+  deste?: string // boş = "Genel"; aynı dilde kelimeleri gruplamak için (ör. "YDS kelimelerim")
   ceviriBekliyor?: boolean // başka uygulamadan anlamı İngilizce geldi; eksik tamamlama Türkçeye çevirecek
 }
 
@@ -74,9 +75,10 @@ export const vakti = (k: Kart, simdi: number) => k.sonraki <= simdi
 export const kelimeAnahtari = (dil: Dil, kelime: string) => dil + ':' + kelime.trim().toLocaleLowerCase()
 
 // Önce gecikenler (en eski önce), sonra yeniler (eklenme sırasıyla)
-export function tekrarSirasi(kartlar: Kart[], simdi: number, dil?: Dil): Kart[] {
+// deste verilmezse dilin bütün desteleri; '' = yalnız Genel
+export function tekrarSirasi(kartlar: Kart[], simdi: number, dil?: Dil, deste?: string): Kart[] {
   return kartlar
-    .filter(k => vakti(k, simdi) && (!dil || k.dil === dil))
+    .filter(k => vakti(k, simdi) && (!dil || k.dil === dil) && (deste === undefined || (k.deste ?? '') === deste))
     .sort((a, b) => {
       const ay = a.kutu === 0 && a.dogru + a.yanlis === 0
       const by = b.kutu === 0 && b.dogru + b.yanlis === 0
@@ -91,6 +93,16 @@ export function ilkBildimDuzelt(k: Kart): Kart {
   if (k.yanlis !== 0 || k.dogru < 1 || k.kutu >= ILK_BILDIM_KUTU) return k
   const sonGorulme = gunEkle(k.sonraki, -ARALIK_GUN[k.kutu])
   return { ...k, kutu: ILK_BILDIM_KUTU, sonraki: Math.max(k.sonraki, gunEkle(sonGorulme, ARALIK_GUN[ILK_BILDIM_KUTU])) }
+}
+
+export const GENEL_DESTE = 'Genel'
+
+// Bir dildeki deste adları: kartlarda geçenler + henüz boş açılmış olanlar, alfabetik
+export function desteAdlari(kartlar: Kart[], acilan: { dil: Dil; ad: string }[] | undefined, dil: Dil): string[] {
+  const adlar = new Set<string>()
+  for (const k of kartlar) if (k.dil === dil && k.deste) adlar.add(k.deste)
+  for (const d of acilan ?? []) if (d.dil === dil && d.ad) adlar.add(d.ad)
+  return [...adlar].sort((a, b) => a.localeCompare(b, 'tr'))
 }
 
 export type Asama = 'yeni' | 'ogreniyor' | 'oturdu'
@@ -170,7 +182,7 @@ export function cumleSec(adaylar: CumleAdayi[], kelime: string, dil: Dil): Cumle
     })
 }
 
-export function yeniKart(alan: { dil: Dil; kelime: string; anlam: string; cumle?: string; cumleTr?: string; not?: string }, no: number, simdi: number): Kart {
+export function yeniKart(alan: { dil: Dil; kelime: string; anlam: string; cumle?: string; cumleTr?: string; not?: string; deste?: string }, no: number, simdi: number): Kart {
   return {
     id: simdi.toString(36) + Math.random().toString(36).slice(2, 8),
     no,

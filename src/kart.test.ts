@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ARALIK_GUN, ILK_BILDIM_KUTU, KUTU_TAVAN, asama, bilemedim, bildim, ilkBildimDuzelt, cinsiyet, cumleSec, gunAnahtari, gunBasi, kok, seri, tekrarSirasi, vurgula, yeniKart } from './kart'
+import { ARALIK_GUN, ILK_BILDIM_KUTU, desteAdlari, KUTU_TAVAN, asama, bilemedim, bildim, ilkBildimDuzelt, cinsiyet, cumleSec, gunAnahtari, gunBasi, kok, seri, tekrarSirasi, vurgula, yeniKart } from './kart'
 
 const T = new Date(2026, 9, 24, 14, 30).getTime()
 const kart = (ek: Partial<ReturnType<typeof yeniKart>> = {}) => ({ ...yeniKart({ dil: 'de', kelime: 'das Fenster', anlam: 'pencere' }, 1, T), ...ek })
@@ -134,5 +134,19 @@ describe('seri', () => {
     expect(seri([g(21), g(23)], T)).toBe(1)
     expect(seri([], T)).toBe(0)
     expect(gunBasi(T)).toBe(new Date(2026, 9, 24).getTime())
+  })
+})
+
+describe('desteler', () => {
+  it('deste adları: kartlardaki ve boş açılanlar, tekrarsız, alfabetik, dile göre', () => {
+    const kartlar = [kart({ id: '1', deste: 'YDS' }), kart({ id: '2', deste: 'A1' }), kart({ id: '3' }), kart({ id: '4', dil: 'en', deste: 'Dizi' })]
+    expect(desteAdlari(kartlar, [{ dil: 'de', ad: 'Okul' }, { dil: 'de', ad: 'YDS' }], 'de')).toEqual(['A1', 'Okul', 'YDS'])
+    expect(desteAdlari(kartlar, undefined, 'en')).toEqual(['Dizi'])
+  })
+  it('tekrar sırası desteye göre süzülür; boş deste = Genel', () => {
+    const kartlar = [kart({ id: 'g' }), kart({ id: 'y', deste: 'YDS' })]
+    expect(tekrarSirasi(kartlar, T, 'de', 'YDS').map(k => k.id)).toEqual(['y'])
+    expect(tekrarSirasi(kartlar, T, 'de', '').map(k => k.id)).toEqual(['g'])
+    expect(tekrarSirasi(kartlar, T, 'de')).toHaveLength(2)
   })
 })

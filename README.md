@@ -11,6 +11,10 @@ Adres: https://suzunn.github.io/dinokart/
   düzeltilebilir, alternatifler dokunarak seçilir, elle yazılan anlamın üstüne asla yazılmaz. Örnek cümleyi
   [Tatoeba](https://tatoeba.org) verir; Türkçesi yoksa o da çevrilir (Google, olmazsa MyMemory).
   Tureng denendi ama Cloudflare bot koruması otomatik istekleri geri çeviriyor.
+- **Desteler:** her dilde kelimeler ayrı destelere ayrılabilir (ör. "YDS kelimelerim"); deste yoksa "Genel".
+  Eklerken/aktarırken deste seçilir ya da "+ Yeni deste" ile açılır; ana ekranda dil satırının altında her
+  deste ayrı çalışılır; Kelimeler sekmesinde desteye göre süzülür; Ayarlar'da adı değiştirilir ya da kaldırılır
+  (kartları Genel'e geçer).
 - **Kart:** önde kelime + altında cümle (kelime vurgulu), arkada Türkçesi. Dokun = çevir.
   Sağa kaydır = bildim, sola = tekrar gelsin, aşağı = çok kolay: kart tamamen silinir (6 sn geri alınabilir),
   kelime `silinenler` listesine girer ve içe aktarmada ya da yedekten bir daha gelmez. Hoparlör = telefonun sesiyle okuma.

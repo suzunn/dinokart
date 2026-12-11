@@ -1,24 +1,30 @@
 // Duocards (ya da Anki/Excel) CSV dosyasından kelime aktarma sayfası.
 import { useMemo, useRef, useState } from 'react'
 import { AKTARMA_GUNLUK_SECENEK, eslesmeTahmin, ingilizceGibi, metneCevir, satirlariAl, tabloyaCevir, type AktarilacakSatir, type Eslesme, type Tablo } from './aktar'
+import DesteSec from './DesteSec'
 import { Kelime } from './KartYuz'
 import { DILLER, DIL_SIRASI, kelimeAnahtari as anahtar, type Dil, type Kart } from './kart'
 
 
 export default function AktarSayfa({
   kartlar,
+  desteler,
+  desteAc,
   silinenler,
   aktar,
   kapat,
 }: {
   kartlar: Kart[]
+  desteler: (dil: Dil) => string[]
+  desteAc: (dil: Dil, ad: string) => void
   silinenler: string[]
-  aktar: (satirlar: AktarilacakSatir[], dil: Dil, gunluk: number, turkceyeCevir: boolean) => void
+  aktar: (satirlar: AktarilacakSatir[], dil: Dil, gunluk: number, turkceyeCevir: boolean, deste: string) => void
   kapat: () => void
 }) {
   const [tablo, setTablo] = useState<Tablo | null>(null)
   const [eslesme, setEslesme] = useState<Eslesme>({ kelime: 0, anlam: 1, cumle: -1 })
   const [dil, setDil] = useState<Dil | null>(null)
+  const [deste, setDeste] = useState('')
   const [hata, setHata] = useState<string | null>(null)
   const [gunluk, setGunluk] = useState(AKTARMA_GUNLUK_SECENEK[0])
   const [turkceyeCevir, setTurkceyeCevir] = useState(true)
@@ -108,7 +114,10 @@ export default function AktarSayfa({
                   role="radio"
                   aria-checked={dil === d}
                   className={`dil-hap dil-${d}` + (dil === d ? ' secili' : '')}
-                  onClick={() => setDil(d)}
+                  onClick={() => {
+                    setDil(d)
+                    setDeste('')
+                  }}
                 >
                   <span aria-hidden="true">{DILLER[d].bayrak}</span> {DILLER[d].ad}
                 </button>
@@ -116,6 +125,13 @@ export default function AktarSayfa({
             </div>
             <span className="alan-not">Dosyada birden çok dil varsa her dil için ayrı dışa aktarıp ayrı ayrı yükle.</span>
           </div>
+
+          {dil && (
+            <div className="alan">
+              <span className="alan-ad">Hangi desteye eklensin?</span>
+              <DesteSec desteler={desteler(dil)} deger={deste} sec={setDeste} yeniAc={ad => desteAc(dil, ad)} />
+            </div>
+          )}
 
           <label className="alan">
             <span className="alan-ad">Kelime sütunu</span>
@@ -189,7 +205,7 @@ export default function AktarSayfa({
             <button type="button" className="dugme ikincil" onClick={kapat}>
               Vazgeç
             </button>
-            <button type="button" className="dugme ana" disabled={!dil || !yeni.length} onClick={() => dil && aktar(yeni, dil, gunluk, turkceyeCevir && ingilizceSay > 0)}>
+            <button type="button" className="dugme ana" disabled={!dil || !yeni.length} onClick={() => dil && aktar(yeni, dil, gunluk, turkceyeCevir && ingilizceSay > 0, deste)}>
               {dil ? `${yeni.length} kelimeyi ekle` : 'Önce dili seç'}
             </button>
           </div>

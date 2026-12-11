@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { cevir } from './ceviri'
 import { cumleBul } from './cumle'
+import DesteSec from './DesteSec'
 import { Cumle, Kelime, SesDugmesi } from './KartYuz'
 import { DILLER, DIL_SIRASI, type CumleAdayi, type Dil, type Kart } from './kart'
 
@@ -12,6 +13,7 @@ export interface FormAlani {
   cumle?: string
   cumleTr?: string
   not?: string
+  deste?: string
 }
 
 const ORNEK: Record<Dil, string> = { en: 'ör. window, to run', de: 'ör. das Fenster', fr: 'ör. la fenêtre' }
@@ -29,15 +31,22 @@ export default function Form({
   kaydet,
   sil,
   vazgec,
+  desteler,
+  sonDeste,
+  desteAc,
 }: {
   kartlar: Kart[]
   ilkDil: Dil
   kart?: Kart
+  desteler: (dil: Dil) => string[]
+  sonDeste: (dil: Dil) => string
+  desteAc: (dil: Dil, ad: string) => void
   kaydet: (a: FormAlani) => void
   sil?: () => void
   vazgec?: () => void
 }) {
   const [dil, setDil] = useState<Dil>(kart?.dil ?? ilkDil)
+  const [deste, setDeste] = useState(kart ? (kart.deste ?? '') : sonDeste(ilkDil))
   const [kelime, setKelime] = useState(kart?.kelime ?? '')
   const [anlam, setAnlam] = useState(kart?.anlam ?? '')
   const [anlamOto, setAnlamOto] = useState(false) // anlam çeviriden geldi ve henüz elle değiştirilmedi
@@ -115,6 +124,7 @@ export default function Form({
   const dilSec = (d: Dil) => {
     if (d === dil) return
     setDil(d)
+    setDeste(kart && kart.dil === d ? (kart.deste ?? '') : sonDeste(d))
     setCumle(null)
     setAdaylar([])
     setArama('bos')
@@ -167,6 +177,7 @@ export default function Form({
       cumle: c || undefined,
       cumleTr: c ? cumle?.ceviri?.trim() || undefined : undefined,
       not: not.trim() || undefined,
+      deste: deste || undefined,
     })
     if (!kart) {
       setKelime('')
@@ -201,6 +212,8 @@ export default function Form({
           </button>
         ))}
       </div>
+
+      <DesteSec desteler={desteler(dil)} deger={deste} sec={setDeste} yeniAc={ad => desteAc(dil, ad)} />
 
       <label className="alan">
         <span className="alan-ad">Kelime</span>

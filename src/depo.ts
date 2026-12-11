@@ -6,6 +6,8 @@ export interface Veri {
   kartlar: Kart[]
   gunler: string[] // çalışılan günler, YYYY-MM-DD
   sonDil: Dil
+  desteler?: { dil: Dil; ad: string }[] // açılmış desteler (içinde henüz kart olmasa da görünsün)
+  sonDeste?: Partial<Record<Dil, string>> // dil başına en son eklenen deste; form oradan başlar
   silinenler?: string[] // çalışırken "çok kolay" diye silinen kelimeler (kelimeAnahtari); içe aktarmada geri gelmesinler
 }
 
@@ -52,7 +54,9 @@ export function birlestir(eldeki: Veri, gelen: Partial<Veri>): Veri {
   const silinenler = [...new Set([...(eldeki.silinenler ?? []), ...(gelen.silinenler ?? [])])]
   const silinmis = new Set(silinenler)
   const kartlar = [...harita.values()].filter(k => !silinmis.has(kelimeAnahtari(k.dil, k.kelime))).sort((a, b) => a.no - b.no)
-  return { ...eldeki, kartlar, gunler, silinenler }
+  const desteler = [...(eldeki.desteler ?? [])]
+  for (const d of gelen.desteler ?? []) if (!desteler.some(x => x.dil === d.dil && x.ad === d.ad)) desteler.push(d)
+  return { ...eldeki, kartlar, gunler, silinenler, desteler }
 }
 
 export async function yedekVer(v: Veri): Promise<'paylasildi' | 'indirildi' | 'iptal'> {
