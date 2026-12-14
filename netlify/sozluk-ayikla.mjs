@@ -87,3 +87,28 @@ export function wiktionnaireAyikla(wikitext) {
   const bolum = sonraki < 0 ? wikitext.slice(bas) : wikitext.slice(bas, bas + 10 + sonraki)
   return tekillestir([...bolum.matchAll(/\{\{trad[+-]*\|tr\|([^}|]+)/g)].map(m => m[1]), 8)
 }
+
+/* ---------- artikel ---------- */
+
+// Netzverb isim sayfası: <p class="vGrnd">das <b class="wN"><i>Fenster</i></b>; fiil/sıfat sayfasında artikel yok
+export function netzverbArtikel(html) {
+  return html.match(/class="vGrnd">\s*(der|die|das)\s*<b/)?.[1] ?? null
+}
+
+// Wiktionnaire: Fransızca bölümündeki ilk isim başlığının altındaki baş satır: '''maison''' {{pron|..}} {{f}}.
+// Sesli harfle ya da sessiz h ile başlayan kelimede "l'" cinsiyeti göstermez; o zaman un/une yazılır.
+export function wiktionnaireArtikel(wikitext, kelime) {
+  const bas = wikitext.search(/==\s*\{\{langue\|fr\}\}\s*==/)
+  if (bas < 0) return null
+  const bolum = wikitext.slice(bas)
+  const isim = bolum.search(/===\s*\{\{S\|nom\|fr[^}]*\}\}\s*===/)
+  if (isim < 0) return null
+  const basSatir = bolum.slice(isim).split('\n').find(s => s.startsWith("'''"))
+  if (!basSatir) return null
+  const cins = basSatir.match(/\{\{(mf|m|f)(\|[^}]*)?\}\}/)?.[1]
+  if (cins !== 'm' && cins !== 'f') return null
+  const t = kelime.trim().toLocaleLowerCase('fr')
+  const elizyon = /^[aeiouyàâäéèêëîïôöùûü]/.test(t) || (t.startsWith('h') && !basSatir.includes('{{h aspiré'))
+  if (elizyon) return cins === 'm' ? 'un' : 'une'
+  return cins === 'm' ? 'le' : 'la'
+}

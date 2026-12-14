@@ -91,6 +91,26 @@ async function sozluk(q: string, dil: Dil, sinyal?: AbortSignal): Promise<Ceviri
   }
 }
 
+// Almanca/Fransızca isimde sözlüğün bulduğu artikel (der/die/das, le/la, un/une); bulunamazsa null.
+// Anlam aramasıyla aynı adrese gider, sunucunun önbelleği ikisine birden yeter.
+export async function artikelBul(kelime: string, dil: Dil): Promise<string | null> {
+  try {
+    const res = await fetch(`${SOZLUK_URL}?${new URLSearchParams({ dil, q: kelime })}`, { signal: AbortSignal.timeout(7000) })
+    if (!res.ok) return null
+    const a = ((await res.json()) as { artikel?: unknown }).artikel
+    return typeof a === 'string' && /^(der|die|das|le|la|un|une)$/.test(a) ? a : null
+  } catch {
+    return null
+  }
+}
+
+// Almanca isimler büyük harfle yazılır: "fenster" -> "das Fenster"
+export function artikelEkle(kelime: string, dil: Dil, artikel: string): string {
+  const t = kelime.trim()
+  const govde = dil === 'de' ? t.charAt(0).toLocaleUpperCase('de') + t.slice(1) : t
+  return `${artikel} ${govde}`
+}
+
 /* ---------- MyMemory (yalnızca cümle yedeği) ---------- */
 
 interface MyMemoryYanit {

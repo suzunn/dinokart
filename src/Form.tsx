@@ -1,10 +1,10 @@
 // Kelime ekleme ve düzenleme formu. Kelime yazılınca Türkçesi ve örnek cümle kendiliğinden gelir.
 import { useEffect, useRef, useState } from 'react'
-import { cevir } from './ceviri'
+import { artikelBul, artikelEkle, cevir } from './ceviri'
 import { cumleBul } from './cumle'
 import DesteSec from './DesteSec'
 import { Cumle, Kelime, SesDugmesi } from './KartYuz'
-import { DILLER, DIL_SIRASI, type CumleAdayi, type Dil, type Kart } from './kart'
+import { DILLER, DIL_SIRASI, cinsiyet, kok, type CumleAdayi, type Dil, type Kart } from './kart'
 
 export interface FormAlani {
   dil: Dil
@@ -73,7 +73,7 @@ export default function Form({
 
   const cumleAra = async (zorla = false, d = dil) => {
     if (!temiz || elle) return
-    const anahtar = d + temiz
+    const anahtar = d + kok(temiz, d)
     if (!zorla && arananKelime.current === anahtar) return
     arananKelime.current = anahtar
     const kimlik = ++aramaKimligi.current
@@ -97,7 +97,7 @@ export default function Form({
   // Elle yazılmış bir anlamın üstüne asla yazılmaz
   const anlamBul = async (zorla = false, d = dil) => {
     if (!temiz || (anlam.trim() && !anlamOto)) return
-    const anahtar = d + temiz
+    const anahtar = d + kok(temiz, d)
     if (!zorla && cevrilenKelime.current === anahtar) return
     cevrilenKelime.current = anahtar
     setCevriliyor(true)
@@ -115,9 +115,25 @@ export default function Form({
       if (cevrilenKelime.current === anahtar) setCevriliyor(false)
     }
   }
+  // Almanca/Fransızca isim artikelsiz yazıldıysa sözlükten bulunup başına eklenir
+  const [artikelNotu, setArtikelNotu] = useState<string | null>(null)
+  const artikelAranan = useRef('')
+  const artikelBak = async (d = dil) => {
+    if (d === 'en' || !temiz || /[\s'’]/.test(temiz) || cinsiyet(temiz, d)) return
+    const anahtar = d + temiz
+    if (artikelAranan.current === anahtar) return
+    artikelAranan.current = anahtar
+    const a = await artikelBul(temiz, d)
+    if (!a || artikelAranan.current !== anahtar) return
+    const aranan = temiz
+    setKelime(k => (k.trim() === aranan ? artikelEkle(aranan, d, a) : k))
+    setArtikelNotu(d === 'de' ? 'Netzverb' : 'Wiktionnaire')
+  }
+
   const kelimeBitti = () => {
     cumleAra()
     anlamBul()
+    artikelBak()
   }
 
   // Dil değişince eski dildeki cümle ve otomatik anlam geçersiz; yenisi aranır
@@ -139,6 +155,7 @@ export default function Form({
     if (temiz) {
       if (!elle) cumleAra(true, d)
       anlamBul(true, d)
+      artikelBak(d)
     }
   }
 
@@ -220,7 +237,10 @@ export default function Form({
         <input
           ref={kelimeEl}
           value={kelime}
-          onChange={e => setKelime(e.target.value)}
+          onChange={e => {
+            setKelime(e.target.value)
+            setArtikelNotu(null)
+          }}
           onBlur={kelimeBitti}
           placeholder={ORNEK[dil]}
           autoCapitalize="none"
@@ -233,7 +253,7 @@ export default function Form({
       </label>
       {ARTIKEL_IPUCU[dil] && (
         <p className="alan-not">
-          Artikeliyle yaz, kart rengi ona göre olsun:{' '}
+          {artikelNotu ? `Artikeli sözlükten (${artikelNotu}) eklendi; yanlışsa düzelt. Renkler: ` : 'Artikelini yazmasan da sözlükten bulunur. Renkler: '}
           {ARTIKEL_IPUCU[dil]!.map(([a, c]) => (
             <span key={a} className={'kelime cins-' + c}>
               {a}{' '}

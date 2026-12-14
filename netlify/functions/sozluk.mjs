@@ -1,8 +1,9 @@
-// Sözlük ucu: GET /api/sozluk?dil=en|de|fr&q=kelime -> { kaynak, anlamlar: [...] }
+// Sözlük ucu: GET /api/sozluk?dil=en|de|fr&q=kelime -> { kaynak, anlamlar: [...], artikel? }
+// artikel (yalnız isimlerde): Almanca der/die/das, Fransızca le/la ya da sesli harfle başlayanda un/une.
 // İngilizce Wiktionary'den, Almanca Netzverb'den, Fransızca Wiktionnaire'den. Bulamazsa boş liste döner,
 // uygulama o zaman Google çevirisine düşer. Sonuç bir gün CDN'de tutulur; aynı kelime siteye tekrar gitmez.
 // (Tureng denendi: Cloudflare bot koruması otomatik istekleri geri çeviriyor, o yüzden kullanılmıyor.)
-import { aramaKoku, netzverbAyikla, wiktionaryAyikla, wiktionnaireAyikla } from '../sozluk-ayikla.mjs'
+import { aramaKoku, netzverbArtikel, netzverbAyikla, wiktionaryAyikla, wiktionnaireArtikel, wiktionnaireAyikla } from '../sozluk-ayikla.mjs'
 
 const BOT = 'Dinokart/0.1 (kisisel kelime kartlari; github.com/suzunn/dinokart)'
 const TARAYICI = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36'
@@ -44,18 +45,21 @@ const KAYNAK = {
     ad: 'Wiktionary',
     bul: async (q, ham) => {
       const wikitext = await wikiGetir('en', q)
-      return wikitext ? wiktionaryAyikla(wikitext, /^to\s/i.test(ham.trim())) : []
+      return { anlamlar: wikitext ? wiktionaryAyikla(wikitext, /^to\s/i.test(ham.trim())) : [] }
     },
   },
   de: {
     ad: 'Netzverb',
-    bul: async q => netzverbAyikla(await getir(`https://www.verbformen.de/?w=${encodeURIComponent(q)}`)),
+    bul: async q => {
+      const html = await getir(`https://www.verbformen.de/?w=${encodeURIComponent(q)}`)
+      return { anlamlar: netzverbAyikla(html), artikel: netzverbArtikel(html) }
+    },
   },
   fr: {
     ad: 'Wiktionnaire',
     bul: async q => {
       const wikitext = await wikiGetir('fr', q)
-      return wikitext ? wiktionnaireAyikla(wikitext) : []
+      return wikitext ? { anlamlar: wiktionnaireAyikla(wikitext), artikel: wiktionnaireArtikel(wikitext, q) } : { anlamlar: [] }
     },
   },
 }
@@ -70,7 +74,8 @@ export default async req => {
   const q = aramaKoku(ham, dil)
   if (!q) return json(400, { error: 'kelime gerekli' })
   try {
-    return json(200, { kaynak: kaynak.ad, anlamlar: await kaynak.bul(q, ham) }, true)
+    const { anlamlar, artikel } = await kaynak.bul(q, ham)
+    return json(200, { kaynak: kaynak.ad, anlamlar, ...(artikel ? { artikel } : {}) }, true)
   } catch (e) {
     return json(502, { kaynak: kaynak.ad, anlamlar: [], error: String(e.message ?? e) })
   }

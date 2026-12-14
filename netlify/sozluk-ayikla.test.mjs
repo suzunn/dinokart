@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aramaKoku, netzverbAyikla, varlikCoz, wiktionaryAyikla, wiktionnaireAyikla } from './sozluk-ayikla.mjs'
+import { aramaKoku, netzverbArtikel, netzverbAyikla, varlikCoz, wiktionnaireArtikel, wiktionaryAyikla, wiktionnaireAyikla } from './sozluk-ayikla.mjs'
 
 describe('Wiktionary', () => {
   const w = `==English==
@@ -66,6 +66,25 @@ describe('Wiktionnaire', () => {
 == {{langue|en}} ==
 * {{T|tr}} : {{trad+|tr|yanlış}}`
     expect(wiktionnaireAyikla(w)).toEqual(['ev', 'mesken'])
+  })
+})
+
+describe('artikel', () => {
+  it('Netzverb: isimde der/die/das, sıfatta yok', () => {
+    expect(netzverbArtikel('<p class="vGrnd">das <b class="wN"><i>Fenster</i></b><a href="x.mp3">')).toBe('das')
+    expect(netzverbArtikel('<p class="vGrnd"><b>schnell</b><a href="x.mp3">')).toBeNull()
+  })
+  const sayfa = (basSatir, tur = 'nom') => `== {{langue|fr}} ==\n=== {{S|${tur}|fr}} ===\n{{fr-rég|x}}\n[[Image:a.jpg|Une '''x''']]\n${basSatir}\n# anlam`
+  it('Wiktionnaire: le/la, sesli harf ve sessiz h ile un/une, okunan h ile le', () => {
+    expect(wiktionnaireArtikel(sayfa("'''maison''' {{pron|mɛ.zɔ̃|fr}} {{f}}"), 'maison')).toBe('la')
+    expect(wiktionnaireArtikel(sayfa("'''chat''' {{pron|ʃa|fr}} {{m}}"), 'chat')).toBe('le')
+    expect(wiktionnaireArtikel(sayfa("'''école''' {{pron|e.kɔl|fr}} {{f}}"), 'école')).toBe('une')
+    expect(wiktionnaireArtikel(sayfa("'''homme''' {{h muet}} {{pron|ɔm|fr}} {{m}}"), 'homme')).toBe('un')
+    expect(wiktionnaireArtikel(sayfa("'''héros''' {{h aspiré}} {{pron|e.ʁo|fr}} {{m}}"), 'héros')).toBe('le')
+  })
+  it('Wiktionnaire: isim değilse ya da iki cinsiyetliyse yok', () => {
+    expect(wiktionnaireArtikel(sayfa("'''pallier''' {{pron|pa.lje|fr}}", 'verb'), 'pallier')).toBeNull()
+    expect(wiktionnaireArtikel(sayfa("'''élève''' {{pron|e.lɛv|fr}} {{mf}}"), 'élève')).toBeNull()
   })
 })
 

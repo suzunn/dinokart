@@ -10,7 +10,9 @@ Adres: https://suzunn.github.io/dinokart/
   (İngilizce Wiktionary, Almanca Netzverb, Fransızca Wiktionnaire), sözlükte yoksa Google Çeviri'den. Kutu
   düzeltilebilir, alternatifler dokunarak seçilir, elle yazılan anlamın üstüne asla yazılmaz. Örnek cümleyi
   [Tatoeba](https://tatoeba.org) verir; Türkçesi yoksa o da çevrilir (Google, olmazsa MyMemory).
-  Tureng denendi ama Cloudflare bot koruması otomatik istekleri geri çeviriyor.
+  Tureng denendi ama Cloudflare bot koruması otomatik istekleri geri çeviriyor. Almanca/Fransızca isim
+  artikelsiz yazılırsa artikel sözlükten bulunup başına eklenir (Netzverb: der/die/das; Wiktionnaire: le/la,
+  sesli harf ya da sessiz h ile başlayanda un/une). Yapay zekâ kullanılmıyor (Aralık 2026 kararı).
 - **Desteler:** her dilde kelimeler ayrı destelere ayrılabilir (ör. "YDS kelimelerim"); deste yoksa "Genel".
   Eklerken/aktarırken deste seçilir ya da "+ Yeni deste" ile açılır; ana ekranda dil satırının altında her
   deste ayrı çalışılır; Kelimeler sekmesinde desteye göre süzülür; Ayarlar'da adı değiştirilir ya da kaldırılır
