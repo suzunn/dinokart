@@ -1,4 +1,5 @@
 // Örnek cümleleri Tatoeba'dan (tatoeba.org, CC BY lisanslı ücretsiz cümle veritabanı) çeker.
+import { zamanli } from './ceviri'
 import { DILLER, cumleSec, kok, type CumleAdayi, type Dil } from './kart'
 
 interface TatoebaCumle {
@@ -13,7 +14,7 @@ interface TatoebaCeviri {
 async function ara(q: string, dil: Dil, turkceli: boolean, sinyal?: AbortSignal): Promise<CumleAdayi[]> {
   const p = new URLSearchParams({ lang: DILLER[dil].tatoeba, q, limit: '40', sort: 'relevance' })
   if (turkceli) p.set('trans:lang', 'tur')
-  const res = await fetch(`https://api.tatoeba.org/unstable/sentences?${p}`, { signal: sinyal })
+  const res = await fetch(`https://api.tatoeba.org/unstable/sentences?${p}`, { signal: zamanli(sinyal, 8000) })
   if (!res.ok) throw new Error('tatoeba ' + res.status)
   const govde = (await res.json()) as { data?: TatoebaCumle[] }
   return (govde.data ?? []).map(c => ({
@@ -22,12 +23,26 @@ async function ara(q: string, dil: Dil, turkceli: boolean, sinyal?: AbortSignal)
   }))
 }
 
-// Önce Türkçe çevirisi olan cümleler; azsa çevirisizlerle tamamlanır
+// Önce Türkçe çevirisi olan cümleler; azsa çevirisizlerle tamamlanır. İki arama aynı anda başlar; Türkçeli
+// arama (genelde yarım saniye) yeterliyse çevirisiz aramayı (2-3 saniye sürebiliyor) beklemeden dönülür.
 export async function cumleBul(kelime: string, dil: Dil, sinyal?: AbortSignal): Promise<CumleAdayi[]> {
   const q = kok(kelime, dil)
   if (!q) return []
   const sorgu = /\s/.test(q) ? `"${q}"` : q
-  let adaylar = cumleSec(await ara(sorgu, dil, true, sinyal), kelime, dil)
-  if (adaylar.length < 3) adaylar = cumleSec([...adaylar, ...(await ara(sorgu, dil, false, sinyal))], kelime, dil)
-  return adaylar.slice(0, 12)
+  const hepsiSozu = ara(sorgu, dil, false, sinyal)
+  hepsiSozu.catch(() => {}) // beklenmezse yakalanmamış hata olmasın
+  let turkceli: CumleAdayi[] = []
+  let turkceliHata: unknown
+  try {
+    turkceli = cumleSec(await ara(sorgu, dil, true, sinyal), kelime, dil)
+  } catch (e) {
+    turkceliHata = e
+  }
+  if (turkceli.length >= 3) return turkceli.slice(0, 12)
+  try {
+    return cumleSec([...turkceli, ...(await hepsiSozu)], kelime, dil).slice(0, 12)
+  } catch (e) {
+    if (turkceliHata) throw turkceliHata
+    return turkceli
+  }
 }

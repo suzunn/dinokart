@@ -46,7 +46,9 @@ npm run build
 
 `main`'e her push GitHub Actions ile Pages'e yayınlanır (`.github/workflows/yayinla.yml`).
 
-Sözlük sunucusu ayrı: Netlify'da `dinokart-sozluk` sitesi, tek fonksiyon `netlify/functions/sozluk.mjs`
+Sözlük sunucusu ayrı: Netlify'da `dinokart-sozluk` sitesi; `netlify/functions/cevir.mjs` (`/api/cevir`) telefonun IP'si
+Google'dan 429 yiyince çeviri yedeği. Uygulamadaki her istekte 6-9 sn zaman sınırı var, Google 429 verirse 10 dk
+sorulmaz. Sözlük fonksiyonu `netlify/functions/sozluk.mjs`
 (`/api/sozluk?dil=en|de|fr&q=...`), ayıklayıcılar `netlify/sozluk-ayikla.mjs`. Yayın:
 `npx netlify-cli deploy --prod` (ayar `netlify.toml`). Sunucu çalışmazsa uygulama Google'a düşer.
 Kod: `src/kart.ts` (model + tekrar mantığı), `src/cumle.ts` (Tatoeba), `src/ses.ts`, `src/depo.ts`,

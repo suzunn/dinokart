@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { googleAyikla, myMemoryAyikla, sozlukAyikla } from './ceviri'
+import { clientsAyikla, googleAyikla, myMemoryAyikla, sozlukAyikla } from './ceviri'
 
 describe('Google yanıtı', () => {
   it('ana anlam ve sözlük alternatifleri (window)', () => {
@@ -65,5 +65,14 @@ describe('sözlük yanıtı', () => {
     expect(sozlukAyikla({ kaynak: 'Wiktionary', anlamlar: [] })).toBeNull()
     expect(sozlukAyikla({ error: 'x' })).toBeNull()
     expect(sozlukAyikla(null)).toBeNull()
+  })
+})
+
+describe('Google ikinci adres', () => {
+  it('düz ve iç içe yanıt', () => {
+    expect(clientsAyikla(['Eve gidiyorum.'])).toBe('Eve gidiyorum.')
+    expect(clientsAyikla([['Eve gidiyorum.', 'de']])).toBe('Eve gidiyorum.')
+    expect(clientsAyikla([])).toBeNull()
+    expect(clientsAyikla({ error: 1 })).toBeNull()
   })
 })
